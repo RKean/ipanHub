@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3 (2026-11-30)
+
+- **Title card hidden by default.** v1.4.2 tried to auto-hide the top-left `MapWithContentTemplate` message after 4 seconds, but playback and loading events kept calling `revealChrome()` and cancelled the hide timer; when loading ended the timer was never started again, so the song title stayed on screen (confirmed in logcat on DHU, 15:46–15:49). The content template is now a no-title zero-width placeholder from the first frame. Only a playback error shows a message card. Prev/pause/next and map actions are unchanged.
+
+
 ## 1.4.2 (2026-11-30)
 
 - **Hide the top-left title card** on the car video pane. `MapWithContentTemplate` requires a content template (Message, List, Pane, or Grid) and will not build without one, so the card cannot be removed entirely without switching back to a NavigationTemplate (which would risk evicting Waze). After 4 seconds the card is replaced with a zero-width placeholder (no title). Tap the video to show the title again briefly. Errors and loading stay visible. Prev/pause/next and the map action buttons are unchanged.

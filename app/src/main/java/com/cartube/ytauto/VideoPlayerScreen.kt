@@ -1,8 +1,6 @@
 package com.cartube.ytauto
 
 import android.graphics.Rect
-import android.os.Handler
-import android.os.Looper
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
@@ -26,7 +24,6 @@ import com.cartube.ytauto.queue.QueueController
  */
 class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), SurfaceCallback {
 
-  private val mainHandler = Handler(Looper.getMainLooper())
   private var surfaceAttached = false
   private var attachedSurface: android.view.Surface? = null
   private var lastWidth = -1
@@ -36,25 +33,13 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
   private var lastVisibleArea: Rect? = null
   private var lastStableArea: Rect? = null
   /**
-   * MapWithContentTemplate requires a content template (Message/List/Pane/Grid).
-   * Show the title card briefly, then swap it for a zero-width placeholder so the
-   * video is unobstructed. Reveal again on a surface tap or track change.
+   * MapWithContentTemplate requires a content template. Never put the song title
+   * in it — v1.4.2 auto-hide failed because playback/loading events kept
+   * re-revealing the card and cancelled the hide timer. Keep a zero-width
+   * placeholder so the host has legal content and the video stays unobstructed.
+   * Errors still use the message card.
    */
-  private var chromeVisible = true
-  private var lastChromeTitle: String? = null
-  private val hideChrome = Runnable {
-    if (shouldKeepChrome()) return@Runnable
-    if (chromeVisible) {
-      chromeVisible = false
-      invalidate()
-    }
-  }
   private val playbackListener = {
-    val title = PlaybackController.title
-    if (shouldKeepChrome() || title != lastChromeTitle) {
-      lastChromeTitle = title
-      revealChrome("playback")
-    }
     invalidate()
   }
 
@@ -64,7 +49,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       override fun onCreate(owner: LifecycleOwner) {
         CarNavigationClaim.attachCarContext(carContext)
         PlaybackController.addPlaybackListener(playbackListener)
-        revealChrome("create")
         // Do not auto-claim the navigation slot (would evict Waze).
       }
 
@@ -80,7 +64,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
             p.play()
           }
         }
-        revealChrome("resume")
         invalidate()
       }
 
@@ -89,7 +72,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       }
 
       override fun onDestroy(owner: LifecycleOwner) {
-        mainHandler.removeCallbacks(hideChrome)
         PlaybackController.removePlaybackListener(playbackListener)
         CarNavigationClaim.detachCarContext()
         PlaybackController.releaseCarSurface()
@@ -139,8 +121,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
 
   override fun onClick(x: Float, y: Float) {
     CarTubeLog.d("[car] surface click x=$x y=$y")
-    revealChrome("click")
-    invalidate()
   }
 
   private fun bindSurface(surfaceContainer: SurfaceContainer, reason: String) {
@@ -190,13 +170,17 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
 
   @RequiresCarApi(7)
   override fun buildTemplate(): Template {
-    // The car-app library requires a Message/List/Pane/Grid content template;
-    // it cannot be omitted. When chrome is hidden we use a zero-width space so
-    // the host still has legal content but the card has no visible text.
-    val showChrome = chromeVisible || shouldKeepChrome()
-    val content = MessageTemplate.Builder(
-      if (showChrome) statusLine() else HIDDEN_CONTENT_PLACEHOLDER
-    ).build()
+    // Required by MapWithContentTemplate.Builder.build(); cannot be omitted.
+    // Use a zero-width space and no title so the overlay has no visible text.
+    // Only an error message is allowed to show a real card.
+    val error = PlaybackController.playbackErrorMessage
+    val message = if (error.isNullOrBlank()) HIDDEN_CONTENT_PLACEHOLDER else error
+    if (error.isNullOrBlank()) {
+      CarTubeLog.d("[car] content=hidden (placeholder)")
+    } else {
+      CarTubeLog.i("[car] content=error")
+    }
+    val content = MessageTemplate.Builder(message).build()
     val mapController = MapController.Builder()
       .setMapActionStrip(buildMapActionStrip())
       .build()
@@ -205,19 +189,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       .setMapController(mapController)
       .setActionStrip(buildMainActionStrip())
       .build()
-  }
-
-  private fun shouldKeepChrome(): Boolean {
-    return PlaybackController.playbackErrorMessage != null || PlaybackController.isLoading
-  }
-
-  private fun revealChrome(reason: String) {
-    chromeVisible = true
-    mainHandler.removeCallbacks(hideChrome)
-    if (!shouldKeepChrome()) {
-      mainHandler.postDelayed(hideChrome, CHROME_HIDE_MS)
-    }
-    CarTubeLog.d("[car] chrome revealed reason=$reason")
   }
 
   /** Icon-only map strip. Rebind video after a resize; does not claim navigation. */
@@ -235,22 +206,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
         }
       )
       .build()
-  }
-
-  private fun statusLine(): String {
-    PlaybackController.playbackErrorMessage?.let { return it }
-    if (PlaybackController.isLoading) {
-      return carContext.getString(R.string.loading_subtitle)
-    }
-    if (PlaybackController.hasActivePlayback && PlaybackController.title.isNotBlank()) {
-      return PlaybackController.title
-    }
-    val q = QueueController.allItems().size
-    return if (q > 0) {
-      carContext.getString(R.string.car_queue_count, q)
-    } else {
-      carContext.getString(R.string.car_pick_on_phone)
-    }
   }
 
   private fun buildMainActionStrip(): ActionStrip {
@@ -304,7 +259,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
   }
 
   private companion object {
-    const val CHROME_HIDE_MS = 4_000L
     /** MessageTemplate forbids an empty message; this is a zero-width space. */
     const val HIDDEN_CONTENT_PLACEHOLDER = "\u200b"
   }

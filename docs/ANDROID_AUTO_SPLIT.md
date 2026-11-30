@@ -1,8 +1,10 @@
 # Android Auto split screen / Coolwalk / Waze / video
 
-## v1.4.2 title card
+## v1.4.3 title card
 
-`MapWithContentTemplate` **must** include a Message, List, Pane, or Grid content template (`Builder.build()` validates this). That is the dark floating card in the top-left of the video pane. It cannot be omitted without switching to `NavigationTemplate`, which would risk evicting Waze. From 1.4.2 the card auto-hides after 4 seconds (zero-width placeholder, no title). Tap the video to show the title again. Action strips stay visible.
+`MapWithContentTemplate` **must** include a Message, List, Pane, or Grid content template (`Builder.build()` validates this). That is the dark floating card in the top-left of the video pane. It cannot be omitted without switching to `NavigationTemplate`, which would risk evicting Waze.
+
+v1.4.2 tried to show the title then hide it after 4 seconds. Logcat showed `chrome revealed` on create/resume/playback/click and on `isLoading=true`. When loading ended, the hide timer was not restarted, so the title stayed. From 1.4.3 the content is a no-title zero-width placeholder from the first frame (errors still show). Action strips stay visible.
 
 ## Desired layout (Tiggo 7 PHEV)
 
