@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1 (2026-11-30)
+
+- **Video without taking Waze's nav slot:** declare the car app as **POI** (`androidx.car.app.category.POI`) with `MAP_TEMPLATES` + `MapWithContentTemplate` (Car API 7) and a `SurfaceCallback`. Official Android for Cars docs allow POI/weather apps to draw on a host Surface without being a navigation app.
+- Dual entry: keep **`media`** for launcher visibility and the Coolwalk left media card; add **`template`** (not `navigation`) so the POI session can show video beside Waze and full screen. Video uses `SCALE_TO_FIT` and rebinds when the surface size changes.
+- On Play (phone or media session), open the POI session with `CarPendingIntent.getCarApp` — not a geo/`NAVIGATE` intent and not `navigationStarted()`.
+- Hard limit: the stock media now-playing widget can only show album art, not a live video decoder. Live video needs the POI template Surface (small split pane or full screen).
+
+
 ## 1.4.0 (2026-11-30)
 
 - **Media-only Coolwalk layout:** ipanHub no longer claims the navigation slot, so Waze stays on the right as the navigation app and ipanHub stays on the left as a normal media app (matches the Tiggo 7 PHEV). Removed `androidx.car.app.category.NAVIGATION`, the `NAVIGATE`/geo filters, and `navigation`/`template` from `automotive_app_desc`. Stopped auto `navigationStarted()` and `CarUiLauncher` handoff that replaced Waze on the Desktop Head Unit.

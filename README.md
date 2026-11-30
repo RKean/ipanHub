@@ -1,6 +1,6 @@
 # ipanHub
 
-**ipanHub** is a personal Android app for **Android Auto**: a co-driver searches and queues songs on the phone while **video plays on the car head unit** (Android Auto navigation template + video surface). Package id: `com.cartube.ytauto` (kept for in-place upgrades and AA sideload allow-lists).
+**ipanHub** is a personal Android app for **Android Auto**: a co-driver searches and queues songs on the phone while **video plays on the car head unit**. Video uses a **POI `MapWithContentTemplate` Surface** so Waze can stay as the navigation app. Package id: `com.cartube.ytauto` (kept for in-place upgrades and AA sideload allow-lists).
 
 > **Safety:** Use only while **parked**. You are responsible for complying with local distracted-driving laws.
 
@@ -13,7 +13,7 @@ This is a **personal / educational** project. **Not affiliated with, endorsed by
 | Surface | What you get |
 |---------|----------------|
 | **Phone** | Material 3 dark UI (yellow accents), YouTube search (NewPipe), queue, autocomplete, mini-player remote — **no on-phone fullscreen video** |
-| **Car** | Fullscreen video on the NavigationTemplate surface; action strip: **previous · play/pause · next** |
+| **Car** | Video on the POI `MapWithContentTemplate` Surface (split beside Waze or full screen, scaled to size); action strip: **previous · play/pause · next**. The media now-playing card is audio/artwork only. |
 | **Playback** | Single process-wide ExoPlayer, queue-driven, HLS-first start, share-link into app |
 
 - YouTube-style search suggestions and recent searches  

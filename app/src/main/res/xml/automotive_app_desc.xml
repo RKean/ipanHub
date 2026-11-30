@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
-    <!-- Media only: stay in the Coolwalk left pane so Waze keeps the navigation/map card. -->
+    <!-- media: Coolwalk left / launcher visibility. template: POI MapWithContentTemplate
+         video surface. Do NOT declare navigation — that evicts Waze from the map card. -->
+    <uses name="template" />
     <uses name="media" />
 </automotiveApp>

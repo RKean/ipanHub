@@ -1,14 +1,17 @@
 package com.cartube.ytauto
 
+import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.car.app.notification.CarPendingIntent
 
 /**
- * Best-effort: bring ipanHub's [CarTubeCarAppService] / [NavigationTemplate] to the AA display.
+ * Best-effort: bring the POI [CarTubeCarAppService] / [androidx.car.app.navigation.model.MapWithContentTemplate]
+ * session to the Android Auto display so video can attach to the host Surface.
  *
- * Sideloaded hosts often register only the **media** browse entry; these intents nudge Gearhead
- * to start the template **navigation** session when playback begins or when the user opens ipanHub.
+ * Uses [CarPendingIntent.getCarApp] (not a geo/NAVIGATE intent) so we do not evict Waze
+ * from the Coolwalk navigation slot.
  */
 object CarUiLauncher {
 
@@ -16,8 +19,8 @@ object CarUiLauncher {
     const val EXTRA_REASON = "reason"
     const val MEDIA_ID_OPEN_CAR = "ipanhub_open_car_video"
 
-    private const val GEARHEAD = CarTubeMediaBrowserService.GEARHEAD_PACKAGE
     private const val LAUNCH_COOLDOWN_MS = 2_500L
+    private const val REQ_OPEN_VIDEO = 17
 
     @Volatile private var lastLaunchMs = 0L
 
@@ -36,27 +39,16 @@ object CarUiLauncher {
         CarTubeLog.i("[car-launch] reason=$reason")
 
         try {
-            app.startActivity(
-                Intent(app, CarNavigateTrampolineActivity::class.java).apply {
-                    action = ACTION_OPEN_CAR_VIDEO
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra(EXTRA_REASON, reason)
-                }
-            )
+            val intent = Intent()
+                .setComponent(ComponentName(app, CarTubeCarAppService::class.java))
+                .setAction(ACTION_OPEN_CAR_VIDEO)
+                .putExtra(EXTRA_REASON, reason)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT
+            val pending = CarPendingIntent.getCarApp(app, REQ_OPEN_VIDEO, intent, flags)
+            pending.send()
+            CarTubeLog.i("[car-launch] CarPendingIntent sent reason=$reason")
         } catch (e: Exception) {
-            CarTubeLog.w("[car-launch] trampoline failed: ${e.message}")
+            CarTubeLog.w("[car-launch] CarPendingIntent failed: ${e.message}")
         }
-
-        try {
-            app.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=ipanhub")).apply {
-                    setPackage(app.packageName)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
-        } catch (e: Exception) {
-            CarTubeLog.w("[car-launch] geo navigate failed: ${e.message}")
-        }
-
     }
 }

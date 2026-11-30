@@ -136,6 +136,7 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
 
     private inner class SessionCallback : MediaSessionCompat.Callback() {
         override fun onPlay() {
+            CarUiLauncher.launchCarVideoUi(applicationContext, "media-session-play")
             PlaybackController.player?.play()
             if (PlaybackController.player == null) {
                 CarTubePlaybackService.requestPlayCurrent(this@CarTubeMediaBrowserService)
@@ -144,6 +145,7 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         }
 
         override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+            CarUiLauncher.launchCarVideoUi(applicationContext, "media-play-id-$mediaId")
             if (mediaId != null && mediaId.startsWith("queue:")) {
                 val index = mediaId.removePrefix("queue:").toIntOrNull()
                 if (index != null) {

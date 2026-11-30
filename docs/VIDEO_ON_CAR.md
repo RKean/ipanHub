@@ -1,5 +1,7 @@
 # Video on the car screen (Android Auto)
 
+> **v1.4.1:** Video is drawn on a **POI `MapWithContentTemplate` Surface** (`template` + `androidx.car.app.category.POI`), not by claiming the navigation slot. Waze can stay as the navigation app. The media now-playing card remains artwork/audio only — open ipanHub from the AA app list (or Play on the phone) to start the video session. Play-source / sideload notes below still apply so the host will start the template service.
+
 ## Root cause
 
 Android Auto’s host validator treats **Car App Library** apps (`<uses name="template"/>`) differently from **media** apps.

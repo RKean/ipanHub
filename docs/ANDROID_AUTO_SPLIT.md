@@ -1,27 +1,27 @@
-# Android Auto split screen / Coolwalk / Waze
+# Android Auto split screen / Coolwalk / Waze / video
 
 ## Desired layout (Tiggo 7 PHEV)
 
-Waze (or another navigation app) stays on the **right** as the navigation / map app. ipanHub stays on the **left** as a **normal media app**.
+- **Right:** Waze (or another navigation app) keeps the navigation / map card.
+- **Left or full screen:** ipanHub shows **video**, scaled to whatever surface size the host gives.
 
-## What went wrong on the Desktop Head Unit
+## How v1.4.1 does this
 
-Through v1.3.8 ipanHub was also a Car App **navigation** app: `androidx.car.app.category.NAVIGATION`, `automotive_app_desc` `navigation` + `template`, `NavigationManager.navigationStarted()`, and (in v1.3.8) `CarUiLauncher` handoff from media browse / phone Play. On the Chery this often still left Waze in the map card and ipanHub as media. On the DHU, ipanHub took the navigation slot and replaced Waze.
+Official [Draw maps](https://developer.android.com/training/cars/apps/library/draw-maps) guidance: **navigation, POI, and weather** apps can get a `Surface` via `MapWithContentTemplate` (permission `androidx.car.app.MAP_TEMPLATES`, no `NAVIGATION` category required for POI/weather).
 
-## v1.4.0
+ipanHub is declared as **POI**, not navigation. Video is drawn on that Surface. When the host resizes the pane (narrow left card vs full screen), `onSurfaceAvailable` / `onVisibleAreaChanged` rebind ExoPlayer with `VIDEO_SCALING_MODE_SCALE_TO_FIT`.
 
-ipanHub is **media-only**:
+The stock **media now-playing widget** is still artwork + controls only. Open ipanHub from the app list, or press Play on the phone, to start the POI video session beside Waze.
 
-- `automotive_app_desc` declares only `media`
-- no `androidx.car.app.category.NAVIGATION` or `NAVIGATE` / geo filters
-- no automatic `navigationStarted()` or launcher handoff to a template session
+## Options that were rejected or limited
 
-The host can keep Waze as the active navigation app. ipanHub appears in the media pane with session controls.
-
-**Video on the map card:** Android Auto allows **one** active navigation app. While Waze owns the map, ipanHub cannot also take that surface. Audio still plays in the car via the media session.
+| Option | Why |
+|--------|-----|
+| `NAVIGATION` category + `navigationStarted()` | Takes the map card and evicts Waze (seen on the DHU in v1.3.6–1.3.8). |
+| `NAVIGATION` category *without* `navigationStarted()` | DHU may still treat the app as a navigation app and replace Waze. |
+| Media card artwork-as-video | Not a real Surface; host throttles art updates. |
+| Parked video apps (`appCategory=video` on AAOS) | Android Auto parked video is a separate, partner-limited path — not a sideload Coolwalk widget. |
 
 ## Debugging
 
-Phone menu → **Copy debug logs** → filter `[media]`, `[car]`, `[nav]`.
-
-A successful media session does **not** need `[nav] navigationStarted`. That line meant ipanHub had claimed the map slot.
+Copy debug logs and filter `[car]`, `[surface]`, `[car-launch]`. A working video session shows `onSurfaceAvailable container=WxH` after Play, without `[nav] navigationStarted`.

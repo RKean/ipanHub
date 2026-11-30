@@ -7,23 +7,22 @@ import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
+import androidx.car.app.annotations.RequiresCarApi
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
-import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
-import androidx.car.app.model.CarText
-import androidx.car.app.model.Distance
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
-import androidx.car.app.navigation.model.NavigationTemplate
-import androidx.car.app.navigation.model.TravelEstimate
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.cartube.ytauto.queue.QueueController
-import java.time.ZonedDateTime
 
 /**
- * Sole car-app entry: [NavigationTemplate] + [SurfaceCallback]. Map strip = **icon-only** actions.
+ * POI [MapWithContentTemplate] + [SurfaceCallback] so video can draw on the host Surface
+ * at any Coolwalk size (left card or full screen) without claiming the navigation slot.
  */
 class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), SurfaceCallback {
 
@@ -36,11 +35,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
   private var lastContainer: SurfaceContainer? = null
   private var lastVisibleArea: Rect? = null
   private var lastStableArea: Rect? = null
-  private var uiNavClaimed = false
   private val playbackListener = {
-    if (CarNavigationClaim.isNavigationSessionActive) {
-      CarNavigationClaim.refreshTripTitle(PlaybackController.title)
-    }
     invalidate()
   }
   private val tick = object : Runnable {
@@ -61,11 +56,8 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       }
 
       override fun onResume(owner: LifecycleOwner) {
-        CarTubeLog.i("[car] NavigationPlayer RESUMED — reattach surface")
+        CarTubeLog.i("[car] VideoPlayer RESUMED — reattach surface")
         PlaybackController.reattachCarSurfaceIfNeeded()
-        if (CarNavigationClaim.isNavigationSessionActive) {
-          CarNavigationClaim.refreshTripTitle(PlaybackController.title)
-        }
         PlaybackEngine.player()?.let { p ->
           if (PlaybackController.hasActivePlayback &&
             !p.isPlaying &&
@@ -89,14 +81,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
         PlaybackController.releaseCarSurface()
       }
     })
-  }
-
-  private fun claimNavigationOnceForOpen() {
-    if (uiNavClaimed) return
-    uiNavClaimed = true
-    if (!PlaybackController.hasActivePlayback && !CarNavigationClaim.isNavigationSessionActive) {
-      CarNavigationClaim.claimWhileUiVisible("", "ui-open-once")
-    }
   }
 
   override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
@@ -184,20 +168,26 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
     )
   }
 
+  @RequiresCarApi(7)
   override fun buildTemplate(): Template {
-    val builder = NavigationTemplate.Builder()
+    val content = MessageTemplate.Builder(statusLine())
+      .setTitle(carContext.getString(R.string.app_name))
+      .build()
+    val mapController = MapController.Builder()
+      .setMapActionStrip(buildMapActionStrip())
+      .build()
+    return MapWithContentTemplate.Builder()
+      .setContentTemplate(content)
+      .setMapController(mapController)
       .setActionStrip(buildMainActionStrip())
-      .setDestinationTravelEstimate(buildStatusEstimate())
-    buildMapActionStrip()?.let { builder.setMapActionStrip(it) }
-    return builder.build()
+      .build()
   }
 
-  /** Map action strip: icon-only (no custom titles). */
-  private fun buildMapActionStrip(): ActionStrip? {
+  /** Icon-only map strip. Rebind video after a resize; does not claim navigation. */
+  private fun buildMapActionStrip(): ActionStrip {
     return ActionStrip.Builder()
       .addAction(
         carIconAction(R.drawable.ic_car_take_map) {
-          CarNavigationClaim.forceReclaim(PlaybackController.title)
           PlaybackController.reattachCarSurfaceIfNeeded()
           invalidate()
         }
@@ -207,16 +197,6 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
           screenManager.push(CarSplitHelpScreen(carContext))
         }
       )
-      .build()
-  }
-
-  private fun buildStatusEstimate(): TravelEstimate {
-    val status = statusLine()
-    val distance = Distance.create(0.0, Distance.UNIT_METERS)
-    return TravelEstimate.Builder(distance, ZonedDateTime.now())
-      .setTripText(CarText.create(status))
-      .setRemainingTimeSeconds(0)
-      .setRemainingTimeColor(CarColor.DEFAULT)
       .build()
   }
 

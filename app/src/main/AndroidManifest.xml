@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
-    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
 
     <queries>
         <intent>
@@ -66,8 +66,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Car App service kept for video surface if a host offers one, but not declared
-             as a navigation app so Waze keeps the Coolwalk map slot. -->
+        <!-- POI (not NAVIGATION): MapWithContentTemplate can draw on a Surface
+             without claiming the Coolwalk navigation/map slot, so Waze can stay. -->
         <service
             android:name=".CarTubeCarAppService"
             android:exported="true"
@@ -76,6 +76,7 @@
             android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
             </intent-filter>
         </service>
 
@@ -110,7 +111,7 @@
 
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
-            android:value="6" />
+            android:value="7" />
 
         <meta-data
             android:name="androidx.car.app.CarAppMetadataHolderService.CAR_APP_SERVICE"
