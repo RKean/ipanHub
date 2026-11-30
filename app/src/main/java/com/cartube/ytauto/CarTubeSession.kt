@@ -23,7 +23,14 @@ class CarTubeSession : Session() {
     }
 
     override fun onCreateScreen(intent: Intent): Screen {
-        CarTubeLog.i("[car] onCreateScreen action=${intent.action}")
+        val host = carContext.hostInfo
+        CarTubeLog.i(
+            "[car] onCreateScreen action=${intent.action} " +
+                "api=${carContext.carAppApiLevel} " +
+                "host=${host?.packageName} " +
+                "installer=${AaInstallTrust.installingPackageName(carContext)} " +
+                "trusted=${AaInstallTrust.isTrustedForTemplateVideo(carContext)}"
+        )
         return VideoPlayerScreen(carContext)
     }
 

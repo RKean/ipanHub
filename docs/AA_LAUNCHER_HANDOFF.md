@@ -1,5 +1,11 @@
 # Android Auto launcher — media card + POI video surface
 
+## v1.4.4 — opening video in the real car
+
+The Chery head unit may show only the **media** now-playing card for the same package. That is expected if the APK was sideloaded without Play as the installer, or if Play on the media card does not start the car-app session (`CarPendingIntent.send()` lacks the host binder). 
+
+To get video: enable **Android Auto → Developer settings → Unknown sources**, install with `-i com.android.vending`, then open **ipanHub Video** from the app list, or tap the ipanHub playback notification on the car. Do not stay on the media now-playing card — it cannot draw video.
+
 ## v1.4.1 approach
 
 Two entries, by design:

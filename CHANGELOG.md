@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.4 (2026-11-30)
+
+- **Car vs DHU:** on the Tiggo 7 PHEV, Android Auto opened the stock media now-playing card (title + artwork) instead of the POI video surface that works on the PC DHU. Two confirmed issues in our own logs/code: (1) `CarPendingIntent.send()` from Play does not start the car-app session — Gearhead logs `CarApp.NBR: Notification intent missing expected extra` because the host only injects the binder when the user taps a `CarAppExtender` notification; (2) a sideloaded APK without Play as the installer is often shown as media-only on a production head unit (DHU is more permissive). Host Car API level on the Chery was not readable this turn (phone adb offline).
+- The playback notification now includes a `CarAppExtender` so **tapping it on the car** opens **ipanHub Video**. The media browse list has an **ipanHub Video** item, and a custom **Video** action, both of which try to open the same session.
+- The template launcher label is **ipanHub Video** (the media app stays **ipanHub**). `minCarApiLevel` is 2; Car API 7+ still uses `MapWithContentTemplate`, API 5–6 uses `MapTemplate` (surface), older hosts get a message. Session logs `api`, host package, and installer.
+- Reinstall with `adb install -r -g -i com.android.vending` so the template app is trusted, and keep **Unknown sources** on in Android Auto developer settings.
+
+
 ## 1.4.3 (2026-11-30)
 
 - **Title card hidden by default.** v1.4.2 tried to auto-hide the top-left `MapWithContentTemplate` message after 4 seconds, but playback and loading events kept calling `revealChrome()` and cancelled the hide timer; when loading ended the timer was never started again, so the song title stayed on screen (confirmed in logcat on DHU, 15:46–15:49). The content template is now a no-title zero-width placeholder from the first frame. Only a playback error shows a message card. Prev/pause/next and map actions are unchanged.

@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">ipanHub</string>
+    <string name="car_video_app_name">ipanHub Video</string>
+    <string name="car_open_video_notification">Tap to show video on the car screen</string>
+    <string name="car_api_too_old">This head unit cannot draw video in split view. Open the Android Auto app list and look for ipanHub Video, or update Android Auto on the phone. Unknown sources must be on for a sideloaded install.</string>
     <string name="about_title">About ipanHub</string>
     <string name="search_hint">Search for a song or video</string>
     <string name="fill_search">Fill search field</string>

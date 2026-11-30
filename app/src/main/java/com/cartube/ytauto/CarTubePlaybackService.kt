@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.car.app.notification.CarAppExtender
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -687,6 +688,25 @@ class CarTubePlaybackService : MediaSessionService() {
                 MediaStyleNotificationHelper.MediaStyle(session)
                     .setShowActionsInCompactView(0, 1, 2)
             )
+        }
+        // Host only starts the car-app session from a notification tap
+        // (injects START_CAR_APP_BINDER_KEY). Direct CarPendingIntent.send() is not enough.
+        if (CarConnection.shouldAutoRouteToCar) {
+            try {
+                builder.extend(
+                    CarAppExtender.Builder()
+                        .setContentTitle(title)
+                        .setContentText(getString(R.string.car_open_video_notification))
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentIntent(
+                            CarUiLauncher.carAppPendingIntent(this, "notification-tap")
+                        )
+                        .setImportance(NotificationManager.IMPORTANCE_DEFAULT)
+                        .build()
+                )
+            } catch (e: Exception) {
+                CarTubeLog.w("[car-launch] CarAppExtender failed: ${e.message}")
+            }
         }
         return builder.build()
     }

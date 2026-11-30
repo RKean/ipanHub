@@ -9,9 +9,13 @@ import androidx.car.app.annotations.RequiresCarApi
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
+import androidx.car.app.model.Header
 import androidx.car.app.model.MessageTemplate
+import androidx.car.app.model.Pane
+import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapTemplate
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -168,28 +172,46 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
     )
   }
 
-  @RequiresCarApi(7)
   override fun buildTemplate(): Template {
-    // Required by MapWithContentTemplate.Builder.build(); cannot be omitted.
-    // Use a zero-width space and no title so the overlay has no visible text.
-    // Only an error message is allowed to show a real card.
+    val api = carContext.carAppApiLevel
     val error = PlaybackController.playbackErrorMessage
-    val message = if (error.isNullOrBlank()) HIDDEN_CONTENT_PLACEHOLDER else error
-    if (error.isNullOrBlank()) {
-      CarTubeLog.d("[car] content=hidden (placeholder)")
-    } else {
-      CarTubeLog.i("[car] content=error")
+    CarTubeLog.i("[car] buildTemplate api=$api error=${!error.isNullOrBlank()}")
+    return when {
+      api >= 7 -> buildMapWithContent(error)
+      api >= 5 -> buildMapTemplate(error)
+      else -> MessageTemplate.Builder(
+        error ?: carContext.getString(R.string.car_api_too_old)
+      ).setTitle(carContext.getString(R.string.app_name)).build()
     }
+  }
+
+  @RequiresCarApi(7)
+  private fun buildMapWithContent(error: String?): Template {
+    val message = if (error.isNullOrBlank()) HIDDEN_CONTENT_PLACEHOLDER else error
     val content = MessageTemplate.Builder(message).build()
-    val mapController = MapController.Builder()
-      .setMapActionStrip(buildMapActionStrip())
-      .build()
     return MapWithContentTemplate.Builder()
       .setContentTemplate(content)
-      .setMapController(mapController)
+      .setMapController(mapController())
       .setActionStrip(buildMainActionStrip())
       .build()
   }
+
+  @RequiresCarApi(5)
+  private fun buildMapTemplate(error: String?): Template {
+    val rowTitle = if (error.isNullOrBlank()) HIDDEN_CONTENT_PLACEHOLDER else error
+    val pane = Pane.Builder()
+      .addRow(Row.Builder().setTitle(rowTitle).build())
+      .build()
+    return MapTemplate.Builder()
+      .setHeader(Header.Builder().setTitle(HIDDEN_CONTENT_PLACEHOLDER).build())
+      .setPane(pane)
+      .setMapController(mapController())
+      .setActionStrip(buildMainActionStrip())
+      .build()
+  }
+
+  private fun mapController(): MapController =
+    MapController.Builder().setMapActionStrip(buildMapActionStrip()).build()
 
   /** Icon-only map strip. Rebind video after a resize; does not claim navigation. */
   private fun buildMapActionStrip(): ActionStrip {

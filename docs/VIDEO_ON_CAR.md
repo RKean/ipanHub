@@ -1,5 +1,7 @@
 # Video on the car screen (Android Auto)
 
+> **v1.4.4:** On a production head unit (Chery Tiggo 7 PHEV) Android Auto often opens the **media** now-playing card, not the video surface. The Desktop Head Unit is more permissive. Install with Play as the installer (`adb install -r -g -i com.android.vending`), keep **Unknown sources** on, and open **ipanHub Video** from the Android Auto app list (or tap the ipanHub notification on the car). The stock media card cannot show live video.
+
 > **v1.4.1:** Video is drawn on a **POI `MapWithContentTemplate` Surface** (`template` + `androidx.car.app.category.POI`), not by claiming the navigation slot. Waze can stay as the navigation app. The media now-playing card remains artwork/audio only — open ipanHub from the AA app list (or Play on the phone) to start the video session. Play-source / sideload notes below still apply so the host will start the template service.
 
 ## Root cause

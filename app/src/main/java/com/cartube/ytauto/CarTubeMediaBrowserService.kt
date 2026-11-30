@@ -51,7 +51,11 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         clientUid: Int,
         rootHints: Bundle?
     ): BrowserRoot? {
-        CarTubeLog.i("[media] browse root client=$clientPackageName")
+        CarTubeLog.i(
+            "[media] browse root client=$clientPackageName " +
+                "installer=${AaInstallTrust.installingPackageName(this)} " +
+                "trusted=${AaInstallTrust.isTrustedForTemplateVideo(this)}"
+        )
         return BrowserRoot(ROOT_ID, null)
     }
 
@@ -64,6 +68,16 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
             return
         }
         val items = mutableListOf<MediaBrowserCompat.MediaItem>()
+        items.add(
+            MediaBrowserCompat.MediaItem(
+                MediaDescriptionCompat.Builder()
+                    .setMediaId(CarUiLauncher.MEDIA_ID_OPEN_CAR)
+                    .setTitle(getString(R.string.car_video_app_name))
+                    .setSubtitle(getString(R.string.aa_media_launch))
+                    .build(),
+                MediaBrowserCompat.MediaItem.FLAG_PLAYABLE
+            )
+        )
         val queue = QueueController.allItems()
         if (queue.isEmpty()) {
             // Sideloaded AA builds often require a non-empty media root to list the app.
@@ -110,6 +124,13 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
             PlaybackStateCompat.Builder()
                 .setActions(PLAYBACK_ACTIONS)
                 .setState(state, player?.currentPosition ?: 0L, 1f)
+                .addCustomAction(
+                    PlaybackStateCompat.CustomAction.Builder(
+                        CarUiLauncher.CUSTOM_ACTION_OPEN_VIDEO,
+                        getString(R.string.car_video_app_name),
+                        R.drawable.ic_car_take_map
+                    ).build()
+                )
                 .build()
         )
         val title = PlaybackController.title
@@ -177,6 +198,15 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
             if (!QueueController.hasPrevious()) return
             CarTubePlaybackService.requestSkipPrevious(this@CarTubeMediaBrowserService)
             syncPlaybackState()
+        }
+
+        override fun onCustomAction(action: String?, extras: Bundle?) {
+            CarTubeLog.i("[media] custom action=$action")
+            if (action == CarUiLauncher.CUSTOM_ACTION_OPEN_VIDEO ||
+                action == CarUiLauncher.MEDIA_ID_OPEN_CAR
+            ) {
+                CarUiLauncher.launchCarVideoUi(applicationContext, "media-custom-video")
+            }
         }
     }
 
