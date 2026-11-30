@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
-    <!-- Sideloaded Chery/Coolwalk: `media` needed for launcher visibility; video via CarApp + handoff. -->
-    <uses name="template" />
-    <uses name="navigation" />
+    <!-- Media only: stay in the Coolwalk left pane so Waze keeps the navigation/map card. -->
     <uses name="media" />
 </automotiveApp>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (2026-11-30)
+
+- **Media-only Coolwalk layout:** ipanHub no longer claims the navigation slot, so Waze stays on the right as the navigation app and ipanHub stays on the left as a normal media app (matches the Tiggo 7 PHEV). Removed `androidx.car.app.category.NAVIGATION`, the `NAVIGATE`/geo filters, and `navigation`/`template` from `automotive_app_desc`. Stopped auto `navigationStarted()` and `CarUiLauncher` handoff that replaced Waze on the Desktop Head Unit.
+- Kept **`media`** in `automotive_app_desc` and the MediaBrowser root so the Chery/sideload launcher icon stays visible (the v1.3.8 fix). Queue tracks are listed as playable media items.
+- Audio still plays in the car through the media session. Android Auto only gives a map/video surface to the active navigation app, so while Waze owns that slot the car shows ipanHub as a media app (album art and controls) rather than taking the map card.
+- **Floating queue / mini-player is collapsed by default.** It opens only from the queue FAB and auto-hides after 5 seconds.
+- New release signing key (one-time uninstall required to update from 1.3.x).
+
+
 ## 1.3.8 (2026-11-24)
 
 - Chery sideload: restore `media` for launcher + `CarUiLauncher` handoff to NavigationTemplate.

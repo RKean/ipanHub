@@ -1,6 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+fun releaseSigningProperties(): Properties? {
+    val candidates = listOfNotNull(
+        System.getenv("IPANHUB_SIGNING_PROPERTIES")?.let { file(it) },
+        file("/workspace/ipanhub-signing/signing.properties"),
+        rootProject.file("signing.properties")
+    )
+    val propsFile = candidates.firstOrNull { it.isFile } ?: return null
+    return Properties().apply { propsFile.inputStream().use { load(it) } }
 }
 
 android {
@@ -11,9 +23,30 @@ android {
         applicationId = "com.cartube.ytauto"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "1.3.8"
+        versionCode = 22
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    val signingProps = releaseSigningProperties()
+    if (signingProps != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    } else if (!System.getenv("IPANHUB_STORE_FILE").isNullOrBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(System.getenv("IPANHUB_STORE_FILE"))
+                storePassword = System.getenv("IPANHUB_STORE_PASSWORD")
+                keyAlias = System.getenv("IPANHUB_KEY_ALIAS") ?: "ipanhub"
+                keyPassword = System.getenv("IPANHUB_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -23,6 +56,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

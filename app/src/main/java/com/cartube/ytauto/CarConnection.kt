@@ -25,14 +25,13 @@ object CarConnection {
         get() = projectionActive.get() || isCarSessionActive
 
     fun setProjectionActive(active: Boolean) {
-        val was = projectionActive.getAndSet(active)
+        projectionActive.getAndSet(active)
         android.util.Log.i(
             CarTubePlaybackService.TAG,
             "[car] projection active=$active session=${activeSessions.get()}"
         )
-        if (active && !was && !isCarSessionActive) {
-            CarUiLauncher.launchCarVideoUi(CarTubeApp.instance, "projection-connected")
-        }
+        // Do not start a navigation/template session here — that evicts Waze
+        // from the Coolwalk map card. ipanHub stays a media app on the left.
     }
 
     fun onSessionStarted() {

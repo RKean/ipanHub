@@ -39,18 +39,13 @@
 
         <activity
             android:name=".CarNavigateTrampolineActivity"
-            android:exported="true"
+            android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="com.cartube.ytauto.action.OPEN_CAR_VIDEO" />
                 <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="geo" />
             </intent-filter>
         </activity>
 
@@ -71,7 +66,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Car App Library: video on NavigationTemplate surface -->
+        <!-- Car App service kept for video surface if a host offers one, but not declared
+             as a navigation app so Waze keeps the Coolwalk map slot. -->
         <service
             android:name=".CarTubeCarAppService"
             android:exported="true"
@@ -80,12 +76,6 @@
             android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.NAVIGATION" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="androidx.car.app.action.NAVIGATE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="geo" />
             </intent-filter>
         </service>
 

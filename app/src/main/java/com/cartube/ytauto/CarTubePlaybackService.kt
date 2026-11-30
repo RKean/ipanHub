@@ -540,10 +540,8 @@ class CarTubePlaybackService : MediaSessionService() {
             null
         }
         PlaybackController.attachPlayer(exo, item.title, item.videoId, mode, surfaceReady)
-        if (mode == PlaybackController.PlaybackMode.CAR) {
-            CarNavigationClaim.onPlaybackActive(item.title)
-            CarUiLauncher.launchCarVideoUi(applicationContext, "playback-start")
-        }
+        // Media-first: do not call navigationStarted() or launch a nav session,
+        // which would replace Waze on the Coolwalk map card (especially on DHU).
 
         if (mode == PlaybackController.PlaybackMode.CAR) {
             val surfaceOk = withTimeoutOrNull(12_000L) { surfaceReady?.await() } != null

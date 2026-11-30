@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
     private var userSeeking = false
     private var showingQueue = false
     private var miniPanelUserPinned = false
-    private var userDismissedMiniPanel = false
+    private var userDismissedMiniPanel = true
     private var carProjectionActive = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -73,14 +73,9 @@ class MainActivity : AppCompatActivity() {
 
     private val suggestionsAutoHide = Runnable { hideSuggestions() }
     private val miniPlayerAutoHide = Runnable {
-        if (!PlaybackController.hasActivePlayback &&
-            !PlaybackController.isLoading &&
-            PlaybackController.playbackErrorMessage == null
-        ) {
-            userDismissedMiniPanel = true
-            miniPanelUserPinned = false
-            refreshMiniPlayerUi()
-        }
+        userDismissedMiniPanel = true
+        miniPanelUserPinned = false
+        refreshMiniPlayerUi()
     }
 
     private lateinit var searchAdapter: SearchResultsAdapter
@@ -103,10 +98,6 @@ class MainActivity : AppCompatActivity() {
         refreshMiniPlayerUi()
     }
     private val uiSyncListener = {
-        if (PlaybackController.hasActivePlayback || PlaybackController.isLoading) {
-            userDismissedMiniPanel = false
-            miniPanelUserPinned = true
-        }
         refreshMiniPlayerUi()
         PlaybackClient.ensureConnected(applicationContext)
     }
@@ -171,8 +162,6 @@ class MainActivity : AppCompatActivity() {
         searchAdapter = SearchResultsAdapter(
             onPlayNow = { result ->
                 ensureNotificationPermission()
-                userDismissedMiniPanel = false
-                miniPanelUserPinned = true
                 QueuePlayback.playNow(this, QueuePlayback.fromSearchResult(result))
                 RecentSearchStore.add(this, binding.searchInput.text?.toString().orEmpty())
             },
@@ -374,13 +363,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleMiniPlayerAutoHide() {
         mainHandler.removeCallbacks(miniPlayerAutoHide)
-        val mustPin = PlaybackController.hasActivePlayback ||
-            PlaybackController.isLoading ||
-            PlaybackController.playbackErrorMessage != null ||
-            miniPanelUserPinned ||
-            showingQueue
-        if (mustPin) return
-        if (QueueController.allItems().isEmpty()) return
+        if (!binding.miniPlayer.root.isVisible) return
         mainHandler.postDelayed(miniPlayerAutoHide, MINI_PLAYER_AUTO_HIDE_MS)
     }
 
@@ -400,8 +383,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showQueueTab() {
         showingQueue = true
-        userDismissedMiniPanel = false
-        miniPanelUserPinned = true
         binding.searchList.isVisible = false
         binding.queueList.isVisible = true
         binding.chipQueue.isChecked = true
@@ -550,19 +531,15 @@ class MainActivity : AppCompatActivity() {
         queueNext.isEnabled = QueueController.hasNext()
         queuePrev.alpha = if (queuePrev.isEnabled) 1f else 0.38f
         queueNext.alpha = if (queueNext.isEnabled) 1f else 0.38f
-        val mustShowPanel = active || loading || error != null ||
-            miniPanelUserPinned || showingQueue ||
-            (queueCount > 0 && !userDismissedMiniPanel && !carProjectionActive)
-        binding.miniPlayer.root.isVisible = mustShowPanel
-        binding.queuePanelFab.isVisible = !mustShowPanel && queueCount > 0
+        val mustShowPanel = miniPanelUserPinned && !userDismissedMiniPanel
+        val hasContent = active || loading || error != null || queueCount > 0
+        binding.miniPlayer.root.isVisible = mustShowPanel && hasContent
+        binding.queuePanelFab.isVisible = !binding.miniPlayer.root.isVisible && hasContent
         if (binding.queuePanelFab.isVisible) {
             binding.queuePanelFab.text = getString(R.string.show_queue_panel, queueCount)
         }
-        if (!mustShowPanel) {
+        if (!binding.miniPlayer.root.isVisible) {
             mainHandler.removeCallbacks(miniPlayerAutoHide)
-            if (!active && !loading && error == null && queueCount > 0) {
-                scheduleMiniPlayerAutoHide()
-            }
             return
         }
         scheduleMiniPlayerAutoHide()

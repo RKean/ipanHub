@@ -1,22 +1,21 @@
 package com.cartube.ytauto
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.media.MediaBrowserServiceCompat
+import com.cartube.ytauto.queue.QueueController
 
 /**
- * Media entry for sideloaded AA launcher visibility. Playback controls + hand off to
- * [CarTubeCarAppService] for [NavigationTemplate] video.
+ * Android Auto media entry so sideloaded builds stay visible in the launcher
+ * and occupy the Coolwalk **left** media pane (Waze keeps navigation on the right).
+ * Does not hand off to a NavigationTemplate session.
  */
 class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
 
     private lateinit var mediaSession: MediaSessionCompat
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -24,28 +23,24 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
             setCallback(SessionCallback())
             setPlaybackState(
                 PlaybackStateCompat.Builder()
-                    .setActions(
-                        PlaybackStateCompat.ACTION_PLAY or
-                            PlaybackStateCompat.ACTION_PAUSE or
-                            PlaybackStateCompat.ACTION_SEEK_TO or
-                            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-                            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-                            PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
-                    )
+                    .setActions(PLAYBACK_ACTIONS)
                     .setState(PlaybackStateCompat.STATE_NONE, 0, 0f)
                     .build()
             )
             isActive = true
         }
         sessionToken = mediaSession.sessionToken
+        QueueController.init(this)
         syncPlaybackState()
         PlaybackController.addPlaybackListener(playbackSyncListener)
+        QueueController.addListener(queueListener)
     }
 
     private val playbackSyncListener: () -> Unit = { syncPlaybackState() }
+    private val queueListener = { notifyChildrenChanged(ROOT_ID) }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null)
+        QueueController.removeListener(queueListener)
         PlaybackController.removePlaybackListener(playbackSyncListener)
         mediaSession.release()
         super.onDestroy()
@@ -56,12 +51,7 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         clientUid: Int,
         rootHints: Bundle?
     ): BrowserRoot? {
-        if (isAndroidAutoHost(clientPackageName) && !CarConnection.isCarSessionActive) {
-            CarTubeLog.i("[media] AA browse connect client=$clientPackageName -> hand off to CarApp")
-            mainHandler.postDelayed({
-                CarUiLauncher.launchCarVideoUi(applicationContext, "aa-browse-root")
-            }, 600L)
-        }
+        CarTubeLog.i("[media] browse root client=$clientPackageName")
         return BrowserRoot(ROOT_ID, null)
     }
 
@@ -73,21 +63,38 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
             result.sendResult(mutableListOf())
             return
         }
-        val description = MediaDescriptionCompat.Builder()
-            .setMediaId(CarUiLauncher.MEDIA_ID_OPEN_CAR)
-            .setTitle(getString(R.string.app_name))
-            .setSubtitle(getString(R.string.aa_media_launch))
-            .build()
-        val openCar = MediaBrowserCompat.MediaItem(
-            description,
-            MediaBrowserCompat.MediaItem.FLAG_PLAYABLE or MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
-        )
-        result.sendResult(mutableListOf(openCar))
-    }
-
-    private fun isAndroidAutoHost(clientPackageName: String): Boolean {
-        return clientPackageName == GEARHEAD_PACKAGE ||
-            clientPackageName.startsWith("com.google.android.projection.")
+        val items = mutableListOf<MediaBrowserCompat.MediaItem>()
+        val queue = QueueController.allItems()
+        if (queue.isEmpty()) {
+            // Sideloaded AA builds often require a non-empty media root to list the app.
+            val description = MediaDescriptionCompat.Builder()
+                .setMediaId(ROOT_ID)
+                .setTitle(getString(R.string.app_name))
+                .setSubtitle(getString(R.string.aa_media_root_hint))
+                .build()
+            items.add(
+                MediaBrowserCompat.MediaItem(
+                    description,
+                    MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
+                )
+            )
+        } else {
+            queue.forEachIndexed { index, item ->
+                val description = MediaDescriptionCompat.Builder()
+                    .setMediaId("queue:$index")
+                    .setTitle(item.title)
+                    .setSubtitle(item.channel)
+                    .setIconUri(YouTubeArtwork.thumbnailUri(item.videoId))
+                    .build()
+                items.add(
+                    MediaBrowserCompat.MediaItem(
+                        description,
+                        MediaBrowserCompat.MediaItem.FLAG_PLAYABLE
+                    )
+                )
+            }
+        }
+        result.sendResult(items)
     }
 
     private fun syncPlaybackState() {
@@ -101,14 +108,7 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         }
         mediaSession.setPlaybackState(
             PlaybackStateCompat.Builder()
-                .setActions(
-                    PlaybackStateCompat.ACTION_PLAY or
-                        PlaybackStateCompat.ACTION_PAUSE or
-                        PlaybackStateCompat.ACTION_SEEK_TO or
-                        PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-                        PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-                        PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
-                )
+                .setActions(PLAYBACK_ACTIONS)
                 .setState(state, player?.currentPosition ?: 0L, 1f)
                 .build()
         )
@@ -134,29 +134,25 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         }
     }
 
-    private fun requestCarVideoUi(reason: String) {
-        CarUiLauncher.launchCarVideoUi(applicationContext, reason)
-    }
-
     private inner class SessionCallback : MediaSessionCompat.Callback() {
         override fun onPlay() {
-            requestCarVideoUi("media-session-play")
             PlaybackController.player?.play()
+            if (PlaybackController.player == null) {
+                CarTubePlaybackService.requestPlayCurrent(this@CarTubeMediaBrowserService)
+            }
             syncPlaybackState()
         }
 
         override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
-            requestCarVideoUi("media-play-id-$mediaId")
-            if (mediaId == CarUiLauncher.MEDIA_ID_OPEN_CAR) {
-                if (PlaybackController.hasActivePlayback) {
-                    PlaybackController.player?.play()
-                } else {
-                    CarTubePlaybackService.requestPlayCurrent(this@CarTubeMediaBrowserService)
+            if (mediaId != null && mediaId.startsWith("queue:")) {
+                val index = mediaId.removePrefix("queue:").toIntOrNull()
+                if (index != null) {
+                    QueuePlayback.jumpTo(this@CarTubeMediaBrowserService, index)
+                    syncPlaybackState()
+                    return
                 }
-            } else {
-                PlaybackController.player?.play()
             }
-            syncPlaybackState()
+            onPlay()
         }
 
         override fun onPause() {
@@ -170,13 +166,13 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         }
 
         override fun onSkipToNext() {
-            if (!com.cartube.ytauto.queue.QueueController.hasNext()) return
+            if (!QueueController.hasNext()) return
             CarTubePlaybackService.requestSkipNext(this@CarTubeMediaBrowserService)
             syncPlaybackState()
         }
 
         override fun onSkipToPrevious() {
-            if (!com.cartube.ytauto.queue.QueueController.hasPrevious()) return
+            if (!QueueController.hasPrevious()) return
             CarTubePlaybackService.requestSkipPrevious(this@CarTubeMediaBrowserService)
             syncPlaybackState()
         }
@@ -186,5 +182,12 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         private const val TAG = "CarTubeMedia"
         const val ROOT_ID = "cartube_root"
         const val GEARHEAD_PACKAGE = "com.google.android.projection.gearhead"
+        private const val PLAYBACK_ACTIONS =
+            PlaybackStateCompat.ACTION_PLAY or
+                PlaybackStateCompat.ACTION_PAUSE or
+                PlaybackStateCompat.ACTION_SEEK_TO or
+                PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+                PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
     }
 }

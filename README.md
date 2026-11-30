@@ -48,13 +48,13 @@ Many Android Auto builds only allow **template / video surface** apps when insta
 adb install -r -g -i com.android.vending app-debug.apk
 ```
 
-On the phone: **Android Auto → Developer settings → Unknown sources** (or “Add extra app”) enabled, then add **ipanHub** under apps/navigation (not Media-only).
+On the phone: **Android Auto → Developer settings → Unknown sources** (or “Add extra app”) enabled, then add **ipanHub** as a **media** app so it stays in the left Coolwalk pane (Waze or another nav app keeps the map).
 
 ## Architecture (short)
 
 - **QueueController** — persisted queue + play head  
 - **PlaybackEngine** + **CarTubePlaybackService** — one ExoPlayer, MediaSession, NewPipe resolve + cache  
-- **CarTubeCarAppService** — car UI (video surface + controls)  
+- **CarTubeMediaBrowserService** — Android Auto media session (left pane; does not claim the navigation slot)  
 - Hidden **CookieWebView** for optional YouTube cookies (no credentials in repo)
 
 ## License

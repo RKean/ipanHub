@@ -197,6 +197,9 @@
 
         <include
             android:id="@+id/miniPlayer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
             layout="@layout/include_mini_player" />
     </LinearLayout>
 

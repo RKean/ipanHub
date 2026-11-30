@@ -57,10 +57,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
         CarNavigationClaim.attachCarContext(carContext)
         PlaybackController.addPlaybackListener(playbackListener)
         mainHandler.post(tick)
-        claimNavigationOnceForOpen()
-        if (PlaybackController.hasActivePlayback) {
-          CarNavigationClaim.onPlaybackActive(PlaybackController.title)
-        }
+        // Do not auto-claim the navigation slot (would evict Waze).
       }
 
       override fun onResume(owner: LifecycleOwner) {
