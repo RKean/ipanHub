@@ -35,14 +35,27 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
   private var lastContainer: SurfaceContainer? = null
   private var lastVisibleArea: Rect? = null
   private var lastStableArea: Rect? = null
-  private val playbackListener = {
-    invalidate()
-  }
-  private val tick = object : Runnable {
-    override fun run() {
+  /**
+   * MapWithContentTemplate requires a content template (Message/List/Pane/Grid).
+   * Show the title card briefly, then swap it for a zero-width placeholder so the
+   * video is unobstructed. Reveal again on a surface tap or track change.
+   */
+  private var chromeVisible = true
+  private var lastChromeTitle: String? = null
+  private val hideChrome = Runnable {
+    if (shouldKeepChrome()) return@Runnable
+    if (chromeVisible) {
+      chromeVisible = false
       invalidate()
-      mainHandler.postDelayed(this, 5_000L)
     }
+  }
+  private val playbackListener = {
+    val title = PlaybackController.title
+    if (shouldKeepChrome() || title != lastChromeTitle) {
+      lastChromeTitle = title
+      revealChrome("playback")
+    }
+    invalidate()
   }
 
   init {
@@ -51,7 +64,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       override fun onCreate(owner: LifecycleOwner) {
         CarNavigationClaim.attachCarContext(carContext)
         PlaybackController.addPlaybackListener(playbackListener)
-        mainHandler.post(tick)
+        revealChrome("create")
         // Do not auto-claim the navigation slot (would evict Waze).
       }
 
@@ -67,6 +80,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
             p.play()
           }
         }
+        revealChrome("resume")
         invalidate()
       }
 
@@ -75,7 +89,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       }
 
       override fun onDestroy(owner: LifecycleOwner) {
-        mainHandler.removeCallbacks(tick)
+        mainHandler.removeCallbacks(hideChrome)
         PlaybackController.removePlaybackListener(playbackListener)
         CarNavigationClaim.detachCarContext()
         PlaybackController.releaseCarSurface()
@@ -121,6 +135,12 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
     val container = lastContainer ?: return
     logSurfaceEvent("onStableAreaChanged", container, null, stableArea)
     bindSurface(container, "onStableAreaChanged")
+  }
+
+  override fun onClick(x: Float, y: Float) {
+    CarTubeLog.d("[car] surface click x=$x y=$y")
+    revealChrome("click")
+    invalidate()
   }
 
   private fun bindSurface(surfaceContainer: SurfaceContainer, reason: String) {
@@ -170,9 +190,13 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
 
   @RequiresCarApi(7)
   override fun buildTemplate(): Template {
-    val content = MessageTemplate.Builder(statusLine())
-      .setTitle(carContext.getString(R.string.app_name))
-      .build()
+    // The car-app library requires a Message/List/Pane/Grid content template;
+    // it cannot be omitted. When chrome is hidden we use a zero-width space so
+    // the host still has legal content but the card has no visible text.
+    val showChrome = chromeVisible || shouldKeepChrome()
+    val content = MessageTemplate.Builder(
+      if (showChrome) statusLine() else HIDDEN_CONTENT_PLACEHOLDER
+    ).build()
     val mapController = MapController.Builder()
       .setMapActionStrip(buildMapActionStrip())
       .build()
@@ -181,6 +205,19 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       .setMapController(mapController)
       .setActionStrip(buildMainActionStrip())
       .build()
+  }
+
+  private fun shouldKeepChrome(): Boolean {
+    return PlaybackController.playbackErrorMessage != null || PlaybackController.isLoading
+  }
+
+  private fun revealChrome(reason: String) {
+    chromeVisible = true
+    mainHandler.removeCallbacks(hideChrome)
+    if (!shouldKeepChrome()) {
+      mainHandler.postDelayed(hideChrome, CHROME_HIDE_MS)
+    }
+    CarTubeLog.d("[car] chrome revealed reason=$reason")
   }
 
   /** Icon-only map strip. Rebind video after a resize; does not claim navigation. */
@@ -264,5 +301,11 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       .setEnabled(enabled)
       .setOnClickListener { if (enabled) onClick() }
       .build()
+  }
+
+  private companion object {
+    const val CHROME_HIDE_MS = 4_000L
+    /** MessageTemplate forbids an empty message; this is a zero-width space. */
+    const val HIDDEN_CONTENT_PLACEHOLDER = "\u200b"
   }
 }

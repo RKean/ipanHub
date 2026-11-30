@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 (2026-11-30)
+
+- **Hide the top-left title card** on the car video pane. `MapWithContentTemplate` requires a content template (Message, List, Pane, or Grid) and will not build without one, so the card cannot be removed entirely without switching back to a NavigationTemplate (which would risk evicting Waze). After 4 seconds the card is replaced with a zero-width placeholder (no title). Tap the video to show the title again briefly. Errors and loading stay visible. Prev/pause/next and the map action buttons are unchanged.
+
+
 ## 1.4.1 (2026-11-30)
 
 - **Video without taking Waze's nav slot:** declare the car app as **POI** (`androidx.car.app.category.POI`) with `MAP_TEMPLATES` + `MapWithContentTemplate` (Car API 7) and a `SurfaceCallback`. Official Android for Cars docs allow POI/weather apps to draw on a host Surface without being a navigation app.
