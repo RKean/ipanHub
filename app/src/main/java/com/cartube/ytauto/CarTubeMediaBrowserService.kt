@@ -51,8 +51,9 @@ class CarTubeMediaBrowserService : MediaBrowserServiceCompat() {
         clientUid: Int,
         rootHints: Bundle?
     ): BrowserRoot? {
+        CarConnection.mediaBrowserConnects++
         CarTubeLog.i(
-            "[media] browse root client=$clientPackageName " +
+            "[car][media] browse root client=$clientPackageName " +
                 "installer=${AaInstallTrust.installingPackageName(this)} " +
                 "trusted=${AaInstallTrust.isTrustedForTemplateVideo(this)}"
         )

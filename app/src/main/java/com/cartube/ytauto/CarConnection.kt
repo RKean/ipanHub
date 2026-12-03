@@ -24,6 +24,16 @@ object CarConnection {
     val shouldAutoRouteToCar: Boolean
         get() = projectionActive.get() || isCarSessionActive
 
+    @Volatile var lastConnectionState: Int = -1
+    @Volatile var lastApiLevel: Int = -1
+    @Volatile var lastHostPackage: String? = null
+    @Volatile var lastTemplate: String? = null
+    @Volatile var lastTemplateError: String? = null
+    @Volatile var lastSurface: String? = null
+    @Volatile var sessionsCreated: Int = 0
+    @Volatile var serviceBinds: Int = 0
+    @Volatile var mediaBrowserConnects: Int = 0
+
     fun setProjectionActive(active: Boolean) {
         val was = projectionActive.getAndSet(active)
         android.util.Log.i(
@@ -36,6 +46,7 @@ object CarConnection {
     }
 
     fun onSessionStarted() {
+        sessionsCreated++
         val n = activeSessions.incrementAndGet()
         android.util.Log.i(CarTubePlaybackService.TAG, "[car] session started (count=$n)")
     }

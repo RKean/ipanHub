@@ -11,8 +11,13 @@ abstract class SafeCarScreen(carContext: CarContext) : Screen(carContext) {
 
     final override fun onGetTemplate(): Template {
         return try {
-            buildTemplate()
+            buildTemplate().also {
+                CarConnection.lastTemplate = it.javaClass.simpleName
+                CarTubeLog.i("[car] template requested: ${it.javaClass.simpleName} api=${carContext.carAppApiLevel}")
+            }
         } catch (e: Exception) {
+            CarConnection.lastTemplateError = e.toString()
+            CarTubeLog.e("[car] template build failed: $e", e)
             Log.e(CarTubePlaybackService.TAG, "[car] template build failed", e)
             fallbackTemplate(e)
         }

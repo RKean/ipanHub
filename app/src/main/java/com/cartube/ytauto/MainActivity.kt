@@ -432,7 +432,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyDebugLogs() {
-        val text = CarTubeLog.dump()
+        val text = CarTubeLog.diagnosticsHeader(this)
         val cm = getSystemService(ClipboardManager::class.java)
         cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.debug_logs_clip), text))
         val share = Intent(Intent.ACTION_SEND).apply {
@@ -455,6 +455,8 @@ class MainActivity : AppCompatActivity() {
         AaCarConnection(this).type.observe(this) { state ->
             val projection = state == AaCarConnection.CONNECTION_TYPE_PROJECTION
             carProjectionActive = projection
+            CarConnection.lastConnectionState = state
+            CarTubeLog.i("[car] AA connection state=$state")
             CarConnection.setProjectionActive(projection)
             if (projection) {
                 hideSuggestions()

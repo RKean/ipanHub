@@ -15,6 +15,8 @@ class CarTubeCarAppService : CarAppService() {
 
     override fun onCreate() {
         super.onCreate()
+        CarConnection.serviceBinds++
+        CarTubeLog.i("[car] CarAppService onCreate (host bound the template service)")
         initScope.launch {
             CookieBridge.syncToNewPipe()
             NewPipe.init(NewPipeDownloader.getInstance())

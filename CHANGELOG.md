@@ -1,3 +1,8 @@
+## 1.4.5 (2026-12-03)
+
+- **Debug logs now include car diagnostics:** Copy debug logs prepends app/device/Android Auto versions, install source, AA connection state, Car API level, host package, last template requested, last template error, last surface size, and counters for car-service binds, sessions and media-browser connects. Car-side events are also persisted to a file so they survive process restarts.
+- Root cause notes: Android Auto hides Car App Library (template) apps on real head units unless installed from a Google Play trusted source; "Unknown sources" only covers media/messaging/parked apps. The DHU does not enforce this.
+
 # Changelog
 
 ## 1.4.4 (2026-11-30)

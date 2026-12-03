@@ -145,6 +145,7 @@ class VideoPlayerScreen(carContext: CarContext) : SafeCarScreen(carContext), Sur
       return
     }
     logSurfaceEvent(reason, surfaceContainer, lastVisibleArea, lastStableArea)
+    CarConnection.lastSurface = "${w}x$h dpi=$dpi via $reason"
     attachedSurface = surface
     lastWidth = w
     lastHeight = h

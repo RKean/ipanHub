@@ -24,6 +24,8 @@ class CarTubeSession : Session() {
 
     override fun onCreateScreen(intent: Intent): Screen {
         val host = carContext.hostInfo
+        CarConnection.lastApiLevel = carContext.carAppApiLevel
+        CarConnection.lastHostPackage = host?.packageName
         CarTubeLog.i(
             "[car] onCreateScreen action=${intent.action} " +
                 "api=${carContext.carAppApiLevel} " +
